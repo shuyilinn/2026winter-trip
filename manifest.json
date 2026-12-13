@@ -1,0 +1,16 @@
+{
+  "name": "美西六日自驾助手 · 2026 Winter",
+  "short_name": "美西自驾",
+  "description": "2026.12.17–12.22 拉斯维加斯·锡安·布莱斯·佩吉·大峡谷行程、预订与预算助手",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F7F3EC",
+  "theme_color": "#B84A32",
+  "icons": [
+    {
+      "src": "./assets/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+# Keep plaintext travel data local only — never push to public GitHub
+data.js
+.DS_Store
+*.log

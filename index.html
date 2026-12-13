@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>美西六日自驾助手 · 2026.12.17–12.22</title>
+  <meta name="description" content="拉斯维加斯·锡安·布莱斯·佩吉·大峡谷南缘六日冬季自驾行程、预订凭证、路线地图与实时预算记账助手" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#B84A32" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="美西自驾" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
+  <link rel="apple-touch-icon" href="./assets/icon.svg" />
+  <!-- Leaflet 交互地图（离线时自动降级展示原版高清离线路线图） -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 口令解锁界面（公开仓库中所有预订与个人数据均为 AES-256 密文） -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <div class="lock-badge">2026.12.17 – 12.22</div>
+      <h1 class="lock-title">美西六日自驾助手</h1>
+      <p class="lock-desc">行程路线、机票确认号与酒店预订已使用 AES-256 加密保护，请输入旅行口令解锁。</p>
+      <form id="unlockForm" class="lock-form">
+        <input
+          id="passphraseInput"
+          type="password"
+          placeholder="输入旅行口令"
+          autocomplete="current-password"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          required
+        />
+        <label class="lock-remember">
+          <input id="rememberPassCheck" type="checkbox" checked />
+          <span>记住在这台设备上（下次免输入，离线也能直接打开）</span>
+        </label>
+        <p id="lockError" class="lock-error hidden"></p>
+        <button id="unlockBtn" type="submit" class="primary-btn full-width">解锁行程</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="appShell" class="hidden">
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">2026.12.17–22</div>
+        <div>
+          <h1 class="brand-title">美西六日自驾环线</h1>
+          <p class="brand-sub">LAS 往返 · 锡安 · 布莱斯 · 佩吉 · 大峡谷南缘</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="tripStatusPill" class="status-pill">载入中…</span>
+        <button id="lockBtn" class="icon-btn" type="button" title="锁定页面" aria-label="锁定页面">🔒</button>
+        <button id="themeToggle" class="icon-btn" type="button" title="切换夜间驾驶模式" aria-label="切换夜间驾驶模式">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+
+    <nav class="desktop-nav" aria-label="主导航">
+      <button class="nav-btn active" data-tab="overview">总览</button>
+      <button class="nav-btn" data-tab="itinerary">路线与地图</button>
+      <button class="nav-btn" data-tab="bookings">全部预订</button>
+      <button class="nav-btn" data-tab="budget">预算与记账</button>
+      <button class="nav-btn" data-tab="tools">清单与速查</button>
+    </nav>
+  </header>
+
+  <main class="app-main">
+    <!-- TAB 1: 总览 -->
+    <section id="tab-overview" class="tab-panel active">
+      <div id="overviewHero" class="hero-card"></div>
+
+      <div class="stats-grid" id="overviewStats"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>行前与路上重要提醒</h2>
+            <span class="badge badge-warn">必看</span>
+          </div>
+          <div id="overviewAlerts" class="alert-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>6 日核心日程速览</h2>
+            <button class="text-btn" type="button" data-jump="itinerary">查看完整地图 →</button>
+          </div>
+          <div id="overviewSchedule" class="mini-schedule"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>高频快捷凭证（一键复制确认号）</h2>
+          <button class="text-btn" type="button" data-jump="bookings">全部预订 →</button>
+        </div>
+        <div id="overviewQuickCodes" class="quick-codes-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: 路线与地图 -->
+    <section id="tab-itinerary" class="tab-panel">
+      <div class="card map-card">
+        <div class="card-header map-header">
+          <div>
+            <h2>环线路线图（全程约 1,380 km）</h2>
+            <p class="muted-text" id="mapCaption">点击地图标记可直接唤起 Apple Maps / Google Maps 导航 · 12/21 已更新为 Park MGM</p>
+          </div>
+          <div class="segmented" role="group" aria-label="地图模式切换">
+            <button id="btnInteractiveMap" class="seg-btn active" type="button">交互地图</button>
+            <button id="btnStaticMap" class="seg-btn" type="button">离线原图</button>
+          </div>
+        </div>
+
+        <div id="interactiveMapWrap" class="map-wrap">
+          <div id="leafletMap"></div>
+          <div id="mapOfflineNotice" class="map-offline-notice hidden">
+            当前处于离线模式，已为你切换至高清离线手绘路线图。
+          </div>
+        </div>
+
+        <div id="staticMapWrap" class="static-map-wrap hidden">
+          <img src="./assets/route-map.png" alt="美西六日自驾环线路线图" class="static-map-img" />
+          <p class="static-map-note">
+            📌 注：原图 12/21 标注为“拉斯维加斯机场附近”，实际最终预订已更换为 Strip 上的 <strong>Park MGM Las Vegas</strong>（详见「全部预订」）。
+          </p>
+        </div>
+      </div>
+
+      <div class="day-pills" id="dayPills" role="tablist" aria-label="选择天数"></div>
+
+      <div id="dayDetailContainer"></div>
+    </section>
+
+    <!-- TAB 3: 全部预订 -->
+    <section id="tab-bookings" class="tab-panel">
+      <div class="filter-bar">
+        <div class="chip-group" id="bookingFilters">
+          <button class="chip active" data-filter="all">全部 (9)</button>
+          <button class="chip" data-filter="flight">✈️ 机票</button>
+          <button class="chip" data-filter="car">🚗 租车</button>
+          <button class="chip" data-filter="hotel">🏨 酒店 (5晚)</button>
+          <button class="chip" data-filter="tour">🎟️ 门票活动</button>
+        </div>
+        <div class="booking-summary-pill" id="bookingSummaryPill"></div>
+      </div>
+
+      <div id="bookingsList" class="bookings-grid"></div>
+    </section>
+
+    <!-- TAB 4: 预算与记账 -->
+    <section id="tab-budget" class="tab-panel">
+      <div class="budget-hero card">
+        <div class="budget-hero-top">
+          <div>
+            <p class="eyebrow">总花费追踪（2 人合计 · USD）</p>
+            <div class="budget-big-num">
+              <span id="budgetTotalSpent">$0.00</span>
+              <span class="budget-target-wrap">
+                / 预算 <button id="editBudgetBtn" class="inline-edit-btn" type="button" title="点击修改总预算">$2,500</button>
+              </span>
+            </div>
+          </div>
+          <div class="budget-split-badges">
+            <div class="mini-stat">
+              <span>日均花费 (6天)</span>
+              <strong id="budgetPerPerson">$0.00</strong>
+            </div>
+            <div class="mini-stat">
+              <span>已支付</span>
+              <strong id="budgetPaidTotal" class="text-pine">$0.00</strong>
+            </div>
+            <div class="mini-stat">
+              <span>现场待付</span>
+              <strong id="budgetDueTotal" class="text-accent">$0.00</strong>
+            </div>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="budgetProgressBar" class="progress-fill"></div>
+        </div>
+        <div class="budget-progress-meta">
+          <span id="budgetRemainingText">剩余预算计算中…</span>
+          <span id="roadSpendSummaryText">开销分布计算中…</span>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <!-- 快速记一笔 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>记一笔路上开销</h2>
+            <span class="muted-text">自动保存到本机</span>
+          </div>
+
+          <div class="preset-row" id="quickPresets"></div>
+
+          <form id="expenseForm" class="expense-form">
+            <div class="form-row">
+              <label>
+                <span>金额 (USD) *</span>
+                <input type="number" id="expAmount" step="0.01" min="0.01" placeholder="例如 42.50" required />
+              </label>
+              <label>
+                <span>日期</span>
+                <select id="expDate">
+                  <option value="2026-12-17">12/17 周四 (锡安)</option>
+                  <option value="2026-12-18">12/18 周五 (布莱斯)</option>
+                  <option value="2026-12-19">12/19 周六 (佩吉)</option>
+                  <option value="2026-12-20">12/20 周日 (大峡谷)</option>
+                  <option value="2026-12-21">12/21 周一 (维加斯)</option>
+                  <option value="2026-12-22">12/22 周二 (返程)</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              <span>项目说明 *</span>
+              <input type="text" id="expTitle" placeholder="例如：St. George 加油 / 国家公园年卡 / 晚餐" required />
+            </label>
+
+            <div class="form-row three">
+              <label>
+                <span>分类</span>
+                <select id="expCategory">
+                  <option value="food">🍽️ 餐饮美食</option>
+                  <option value="transport">🚗 租车与油费</option>
+                  <option value="activity">🎟️ 门票与活动</option>
+                  <option value="hotel">🏨 酒店与停车</option>
+                  <option value="other">🛍️ 补给与购物</option>
+                  <option value="flight">✈️ 机票</option>
+                </select>
+              </label>
+              <label>
+                <span>付款人</span>
+                <select id="expPayer"></select>
+              </label>
+              <label>
+                <span>支付状态</span>
+                <select id="expPaid">
+                  <option value="true">已支付</option>
+                  <option value="false">待支付</option>
+                </select>
+              </label>
+            </div>
+
+            <label>
+              <span>备注（选填）</span>
+              <input type="text" id="expNote" placeholder="地点、小票备注、信用卡尾号等" />
+            </label>
+
+            <button type="submit" class="primary-btn full-width">+ 添加开销</button>
+          </form>
+        </div>
+
+        <!-- 分类统计与开销分布 -->
+        <div class="card">
+          <div class="card-header">
+            <h2>分类占比与费用分布</h2>
+          </div>
+          <div id="categoryBreakdown" class="category-bars"></div>
+          <div id="aaBox" class="aa-box"></div>
+          <div class="backup-actions">
+            <button id="exportJsonBtn" class="outline-btn" type="button">导出 JSON 备份</button>
+            <button id="exportCsvBtn" class="outline-btn" type="button">导出 CSV 表格</button>
+            <label class="outline-btn file-btn">
+              导入备份
+              <input id="importJsonInput" type="file" accept="application/json" hidden />
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 账单明细 -->
+      <div class="card">
+        <div class="card-header">
+          <h2>全部账单明细</h2>
+          <div class="chip-group compact" id="expenseFilters">
+            <button class="chip active" data-efilter="all">全部</button>
+            <button class="chip" data-efilter="unpaid">仅看现场待付</button>
+            <button class="chip" data-efilter="road">仅看路上新增</button>
+            <button class="chip" data-efilter="booked">仅看行前预订</button>
+          </div>
+        </div>
+        <div id="expensesList" class="expenses-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 清单与速查 -->
+    <section id="tab-tools" class="tab-panel">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>行前与冬季装备清单</h2>
+            <span id="checklistProgress" class="badge">0/0</span>
+          </div>
+          <form id="checklistForm" class="inline-form">
+            <input type="text" id="newCheckItem" placeholder="添加新物品或待办…" required />
+            <button type="submit" class="primary-btn">添加</button>
+          </form>
+          <div id="checklistGroups" class="checklist-groups"></div>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <h2>冬季时区对照（12 月冬令时）</h2>
+              <span class="badge badge-pine">UT = AZ</span>
+            </div>
+            <p class="muted-text mb-12">好消息：12 月冬令时期间，犹他州（锡安/布莱斯）与亚利桑那州（佩吉/羚羊谷/大峡谷）<strong>完全没有时差</strong>，只需在进出内华达州时注意 ±1 小时！</p>
+            <div id="timezoneTable" class="info-table"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>12 月海拔与气温参考</h2>
+            </div>
+            <div id="weatherTable" class="info-table"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>一键拨号 · 紧急与门店电话</h2>
+            </div>
+            <div id="contactsList" class="contacts-grid"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 移动端底部导航栏 -->
+  <nav class="mobile-nav" aria-label="移动端主导航">
+    <button class="mnav-btn active" data-tab="overview">
+      <span class="mnav-icon">🧭</span>
+      <span>总览</span>
+    </button>
+    <button class="mnav-btn" data-tab="itinerary">
+      <span class="mnav-icon">🗺️</span>
+      <span>路线</span>
+    </button>
+    <button class="mnav-btn" data-tab="bookings">
+      <span class="mnav-icon">🎫</span>
+      <span>预订</span>
+    </button>
+    <button class="mnav-btn" data-tab="budget">
+      <span class="mnav-icon">💰</span>
+      <span>预算</span>
+    </button>
+    <button class="mnav-btn" data-tab="tools">
+      <span class="mnav-icon">✅</span>
+      <span>清单</span>
+    </button>
+  </nav>
+
+  </div><!-- /#appShell -->
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="./app.js"></script>
+</body>
+</html>
